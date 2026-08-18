@@ -1,0 +1,219 @@
+<!-- PDF Üretimi İçin Kütüphaneleri Node.js'ten Çekiyoruz -->
+<div class="p-8 h-full flex flex-col relative">
+    <h2 class="text-2xl font-semibold mb-6 text-gray-800">Satış Oluştur</h2>
+    
+    <div class="flex gap-6 flex-1 min-h-0">
+        <!-- SOL YAN: Ürün Havuzu -->
+        <div class="w-1/2 bg-white rounded-2xl shadow-sm border border-gray-100 flex flex-col h-full">
+            <div class="p-4 border-b border-gray-100 bg-gray-50/50 rounded-t-2xl">
+                <input type="text" id="search-input" placeholder="🔍 Ürün ara..." class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100 transition-all">
+            </div>
+            <div id="product-pool" class="p-4 overflow-y-auto flex-1 space-y-3 custom-scrollbar pr-2">
+                <!-- Ürünler buraya gelecek -->
+            </div>
+        </div>
+
+        <!-- SAĞ YAN: Sepet Alanı -->
+        <div class="w-1/2 flex flex-col relative h-full">
+            <div class="flex-1 bg-white rounded-t-2xl shadow-sm border border-gray-100 border-b-0 overflow-y-auto flex flex-col">
+                <div class="p-4 border-b border-gray-100 font-medium text-gray-500 flex justify-between bg-gray-50/30">
+                    <span>Sepetim</span>
+                    <span id="cart-count" class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs font-bold">0</span>
+                </div>
+                
+                <div id="cart-items" class="p-4 space-y-4 overflow-y-auto custom-scrollbar pr-2 flex-1">
+                    <!-- Sepete eklenenler buraya gelecek -->
+                    <div class="text-center text-gray-400 mt-10">Sepetiniz şu an boş.</div>
+                </div>
+            </div>
+            
+            <div class="bg-gray-50 p-6 rounded-b-2xl shadow-sm border border-gray-200 z-10 flex-shrink-0">
+                <div class="flex justify-between items-center mb-3 text-gray-500 text-sm">
+                    <span>İndirimsiz Toplam</span>
+                    <span id="cart-subtotal" class="line-through">0.00 TL</span>
+                </div>
+                <div class="flex justify-between items-center mb-6">
+                    <span class="text-lg font-medium text-gray-700">Ödenecek Net Tutar</span>
+                    <span class="text-3xl font-bold text-green-600"><span id="cart-total">0.00</span> <span class="text-lg font-medium text-green-600">₺</span></span>
+                </div>
+                <button onclick="checkout()" id="btn-checkout" class="w-full bg-green-700 hover:bg-green-800 disabled:bg-gray-400 text-white py-4 rounded-xl font-bold text-lg transition-colors shadow-md flex justify-center items-center gap-2">
+                    📥 Satış Oluştur (PDF İndir)
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SEPETE EKLE / DÜZENLE MODALI -->
+<div id="modal-cart" class="hidden fixed inset-0 bg-gray-900 bg-opacity-60 z-[9998] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[95vh] flex flex-col">
+        
+        <div class="p-6 flex justify-between items-start flex-shrink-0">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 bg-gray-50 border border-gray-100 rounded-lg flex items-center justify-center text-2xl shadow-sm">💻</div>
+                <div>
+                    <h3 id="modal-product-name" class="text-xl font-bold text-gray-800">Ürün Adı</h3>
+                    <p class="text-sm text-gray-500 mt-1">Fiyatlandırma ve adet bilgilerini düzenleyin.</p>
+                </div>
+            </div>
+            <button onclick="closeCartModal()" class="text-gray-400 hover:text-red-500 transition-colors p-1">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+
+        <div class="px-8 py-2 overflow-y-auto space-y-6 flex-1 custom-scrollbar">
+            <input type="hidden" id="modal-product-id">
+            <input type="hidden" id="modal-base-price">
+            <input type="hidden" id="modal-edit-index" value="-1">
+
+            <div>
+                <label class="block font-semibold text-gray-800 mb-2">Adet</label>
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center border border-gray-200 rounded-lg h-12 w-40 overflow-hidden shadow-sm">
+                        <button onclick="updateModalQty(-1)" class="w-12 h-full flex items-center justify-center text-gray-600 hover:bg-gray-50 text-xl font-medium border-r border-gray-200 transition-colors">-</button>
+                        <input type="number" id="modal-qty" value="1" min="1" onchange="calculateLive()" class="flex-1 h-full text-center font-semibold text-gray-800 outline-none appearance-none">
+                        <button onclick="updateModalQty(1)" class="w-12 h-full flex items-center justify-center text-gray-600 hover:bg-gray-50 text-xl font-medium border-l border-gray-200 transition-colors">+</button>
+                    </div>
+                    <p class="text-xs text-gray-500 leading-relaxed">Minimum adet 1'dir.<br>Adeti kutuya tıklayarak manuel girebilirsiniz.</p>
+                </div>
+            </div>
+
+            <hr class="border-gray-100">
+
+            <div>
+                <label class="block font-semibold text-gray-800 mb-2">KDV Ayarı</label>
+                <div class="flex items-center gap-4 mb-3">
+                    <div class="relative w-64 border border-gray-200 rounded-lg h-12 shadow-sm">
+                        <select id="modal-vat" onchange="calculateLive()" class="w-full h-full px-4 appearance-none outline-none bg-transparent font-medium text-gray-700">
+                            <option value="0">%0</option>
+                            <option value="1">%1</option>
+                            <option value="10">%10</option>
+                            <option value="18" selected>%18</option>
+                            <option value="20">%20</option>
+                        </select>
+                        <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400 text-xs">▼</div>
+                    </div>
+                    <button onclick="calculateLive()" class="h-12 px-6 border border-green-500 text-green-600 font-medium rounded-lg hover:bg-green-50 transition-colors shadow-sm">KDV Uygula</button>
+                </div>
+                <div class="flex justify-between items-center bg-gray-50 px-4 py-3 rounded-lg border border-gray-100 mb-2">
+                    <span class="text-sm text-gray-600">KDV Dahil Birim Fiyat</span>
+                    <span id="modal-kdv-dahil-fiyat" class="font-bold text-green-700">0,00 TL <span class="text-gray-400 font-normal ml-1">ⓘ</span></span>
+                </div>
+            </div>
+
+            <hr class="border-gray-100">
+
+            <div>
+                <label class="block font-semibold text-gray-800 mb-2">İndirim Ayarı</label>
+                <div class="flex items-center gap-4 mb-3">
+                    <div class="relative w-64 border border-gray-200 rounded-lg h-12 shadow-sm">
+                        <select id="modal-discount" onchange="calculateLive()" class="w-full h-full px-4 appearance-none outline-none bg-transparent font-medium text-gray-700">
+                            <option value="0">%0</option>
+                            <option value="5">%5</option>
+                            <option value="10">%10</option>
+                            <option value="15">%15</option>
+                            <option value="20">%20</option>
+                        </select>
+                        <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400 text-xs">▼</div>
+                    </div>
+                    <button onclick="calculateLive()" class="h-12 px-6 border border-green-500 text-green-600 font-medium rounded-lg hover:bg-green-50 transition-colors shadow-sm">İndirim Uygula</button>
+                </div>
+                <div class="flex justify-between items-center bg-gray-50 px-4 py-3 rounded-lg border border-gray-100 mb-2">
+                    <span class="text-sm text-gray-600">İndirimli Birim Fiyat (KDV Dahil)</span>
+                    <span id="modal-indirimli-fiyat" class="font-bold text-green-700">0,00 TL <span class="text-gray-400 font-normal ml-1">ⓘ</span></span>
+                </div>
+            </div>
+
+            <div class="bg-green-50/60 border border-green-100 rounded-xl p-5 mb-4 shadow-sm">
+                <h4 class="font-semibold text-green-800 mb-4 flex items-center gap-2">
+                    <span class="bg-green-100 p-1.5 rounded text-sm">📊</span> Canlı Önizleme
+                </h4>
+                <div class="space-y-3 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600">Birim Fiyat (KDV Hariç)</span>
+                        <span id="preview-base" class="font-medium text-gray-800">0,00 TL</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span id="preview-discount-label" class="text-gray-600">İndirim (%0)</span>
+                        <span id="preview-discount-val" class="font-medium text-red-500">-0,00 TL</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span id="preview-vat-label" class="text-gray-600">KDV (%18)</span>
+                        <span id="preview-vat-val" class="font-medium text-green-600">+0,00 TL</span>
+                    </div>
+                    
+                    <div class="border-t border-green-200/60 my-3 pt-3"></div>
+                    
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-600">Birim Fiyat (İndirimli & KDV Dahil)</span>
+                        <span id="preview-final-unit" class="font-bold text-green-700">0,00 TL</span>
+                    </div>
+                    <div class="flex justify-between items-end mt-4 pt-4 border-t border-green-200/60">
+                        <span id="preview-total-label" class="font-bold text-gray-800 text-base">Satır Toplamı</span>
+                        <span id="preview-total-val" class="font-bold text-green-700 text-2xl">0,00 TL</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="p-6 pt-2 flex-shrink-0">
+            <button onclick="saveToCart()" id="btn-modal-save" class="w-full bg-green-700 hover:bg-green-800 text-white py-4 rounded-xl font-bold text-lg transition-colors flex items-center justify-center gap-2 shadow-md">
+                🛒 Sepete Ekle
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- SİLME ONAY MODALI -->
+<div id="modal-delete-confirm" class="hidden fixed inset-0 bg-gray-900 bg-opacity-60 z-[9999] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+        <div class="p-6 border-b border-gray-100 flex justify-between items-center bg-red-50/50">
+            <div class="flex items-center gap-3">
+                <span class="bg-red-100 text-red-600 p-2 rounded-lg text-lg">⚠️</span>
+                <h3 class="text-xl font-bold text-red-700">Ürünü Sepetten Sil</h3>
+            </div>
+            <button onclick="closeDeleteConfirmModal()" class="text-gray-400 hover:text-red-500 font-bold text-xl">✕</button>
+        </div>
+        <div class="p-6 space-y-4">
+            <p class="text-gray-700 font-medium">Aşağıdaki ürünü sepetten silmek istediğinize emin misiniz?</p>
+            
+            <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 space-y-3 text-sm">
+                <div class="flex justify-between items-center border-b border-gray-200 pb-2">
+                    <span class="text-gray-500">Ürün:</span> 
+                    <span id="del-confirm-name" class="font-bold text-gray-800 truncate w-48 text-right"></span>
+                </div>
+                <div class="flex justify-between items-center border-b border-gray-200 pb-2">
+                    <span class="text-gray-500">Birim Fiyat:</span> 
+                    <span id="del-confirm-price" class="font-medium text-gray-800"></span>
+                </div>
+                <div class="flex justify-between items-center border-b border-gray-200 pb-2">
+                    <span class="text-gray-500">İndirim:</span> 
+                    <span id="del-confirm-discount" class="font-medium text-gray-800"></span>
+                </div>
+                <div class="flex justify-between items-center border-b border-gray-200 pb-2">
+                    <span class="text-gray-500">KDV:</span> 
+                    <span id="del-confirm-vat" class="font-medium text-gray-800"></span>
+                </div>
+                <div class="flex justify-between items-center pt-1">
+                    <span class="text-gray-800 font-bold">Son Fiyat (Adet):</span> 
+                    <span id="del-confirm-final" class="font-bold text-green-700 text-base"></span>
+                </div>
+            </div>
+            <input type="hidden" id="del-confirm-index">
+        </div>
+        <div class="p-6 bg-gray-50 border-t border-gray-100 flex gap-3">
+            <button onclick="closeDeleteConfirmModal()" class="flex-1 bg-white border border-gray-300 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-100 transition-colors shadow-sm">İptal</button>
+            <button onclick="confirmDelete()" class="flex-1 bg-red-600 hover:bg-red-700 text-white py-3 rounded-xl font-medium transition-colors shadow-sm">Evet, Sil</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    /* Kaydırma çubuğu yeşil (Projedeki butonlarla aynı ton) */
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #10b981; border-radius: 10px; }
+    /* Fareyle üzerine gelince biraz daha koyu yeşil olur */
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #059669; }
+</style>
+

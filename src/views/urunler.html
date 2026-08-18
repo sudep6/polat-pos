@@ -1,0 +1,93 @@
+<div class="p-8 h-full flex flex-col relative">
+    <h2 class="text-2xl font-semibold mb-6 text-gray-800 flex-shrink-0">Ürün Yönetimi</h2>
+    
+    <!-- Ürün Ekleme Formu (Sabit) -->
+    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-6 flex gap-4 items-end flex-shrink-0">
+        <div class="flex-1">
+            <label class="block text-sm font-medium text-gray-500 mb-2">Ürün Adı <span class="text-red-400">*</span></label>
+            <input type="text" id="product-name" placeholder="Örn: Kablosuz Mouse" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100">
+        </div>
+        <div class="flex-1">
+            <label class="block text-sm font-medium text-gray-500 mb-2">Fiyat (TL) <span class="text-red-400">*</span></label>
+            <input type="number" id="product-price" placeholder="0.00" step="0.01" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100">
+        </div>
+        <button id="btn-add-product" class="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-xl font-medium transition-colors shadow-sm">
+            + Ekle
+        </button>
+    </div>
+
+    <!-- Kendi İçinde Kaydırılabilir Kart Alanı (Tablo Yerine Geçti) -->
+    <div class="flex-1 flex flex-col min-h-0 overflow-hidden bg-gray-50/30 p-2 rounded-2xl border border-transparent">
+        <div id="product-list" class="overflow-y-auto custom-scrollbar flex-1 space-y-3 pr-2">
+            <!-- Ürün kartları buraya dinamik olarak gelecek -->
+        </div>
+    </div>
+</div>
+
+<!-- DÜZENLEME MODALI -->
+<div id="modal-edit" class="hidden fixed inset-0 bg-gray-900 bg-opacity-60 z-[9998] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-[400px] overflow-hidden">
+        <div class="p-6 border-b border-gray-100 flex justify-between items-center">
+            <h3 class="text-xl font-bold text-gray-800">Ürün Düzenle</h3>
+            <button onclick="closeEditModal()" class="text-gray-400 hover:text-red-500 font-bold text-xl">✕</button>
+        </div>
+        
+        <div class="p-6 space-y-4">
+            <input type="hidden" id="edit-product-id">
+            <div>
+                <label class="block text-sm font-medium text-gray-500 mb-2">Ürün Adı</label>
+                <input type="text" id="edit-product-name" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-500 mb-2">Fiyat (TL)</label>
+                <input type="number" id="edit-product-price" step="0.01" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500">
+            </div>
+        </div>
+        
+        <div class="p-6 bg-gray-50 border-t border-gray-100 flex gap-3">
+            <button onclick="closeEditModal()" class="flex-1 bg-white border border-gray-300 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-100 transition-colors">İptal</button>
+            <button onclick="saveEditProduct()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-medium transition-colors">Kaydet</button>
+        </div>
+    </div>
+</div>
+
+<!-- SİLME ONAY MODALI -->
+<div id="modal-delete-product" class="hidden fixed inset-0 bg-gray-900 bg-opacity-60 z-[9999] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+        <div class="p-6 border-b border-gray-100 flex justify-between items-center bg-red-50/50">
+            <div class="flex items-center gap-3">
+                <span class="bg-red-100 text-red-600 p-2 rounded-lg text-lg">⚠️</span>
+                <h3 class="text-xl font-bold text-red-700">Ürünü Sil</h3>
+            </div>
+            <button onclick="closeDeleteProductModal()" class="text-gray-400 hover:text-red-500 font-bold text-xl">✕</button>
+        </div>
+        <div class="p-6 space-y-4">
+            <p class="text-gray-700 font-medium">Bu ürünü veritabanından kalıcı olarak silmek istediğinize emin misiniz?</p>
+            <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 text-sm">
+                <div class="flex justify-between items-center pb-2 border-b border-gray-200">
+                    <span class="text-gray-500">Ürün:</span> 
+                    <span id="del-product-name" class="font-bold text-gray-800 truncate w-48 text-right"></span>
+                </div>
+                <div class="flex justify-between items-center pt-2">
+                    <span class="text-gray-500">Fiyat:</span> 
+                    <span id="del-product-price" class="font-medium text-gray-800"></span>
+                </div>
+            </div>
+            <input type="hidden" id="del-product-id">
+        </div>
+        <div class="p-6 bg-gray-50 border-t border-gray-100 flex gap-3">
+            <button onclick="closeDeleteProductModal()" class="flex-1 bg-white border border-gray-300 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-100 transition-colors shadow-sm">İptal</button>
+            <button onclick="confirmDeleteProduct()" class="flex-1 bg-red-600 hover:bg-red-700 text-white py-3 rounded-xl font-medium transition-colors shadow-sm">Evet, Sil</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    /* Kaydırma çubuğu yeşil (Projedeki butonlarla aynı ton) */
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #10b981; border-radius: 10px; }
+    /* Fareyle üzerine gelince biraz daha koyu yeşil olur */
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #059669; }
+</style>
+

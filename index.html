@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Polat Malzemecilik</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f9fafb; }
+        ::-webkit-scrollbar-thumb { background: #10b981; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-gray-50 flex h-screen w-screen overflow-hidden text-gray-800 font-sans">
+    
+    <!-- SOL MENÜ (Tam Yükseklik) -->
+    <aside class="w-64 h-full bg-white border-r border-gray-200 flex flex-col shadow-sm z-20 flex-shrink-0">
+        <div class="p-6 border-b-2 border-gray-200">
+            <h1 class="text-2xl font-bold text-green-600 tracking-wider">PolatPOS</h1>
+        </div>
+        <nav class="flex-1 px-4 py-6 space-y-2">
+            <button onclick="loadPage('urunler')" id="btn-urunler" class="w-full text-left px-4 py-3 rounded-xl bg-green-50 text-green-700 font-semibold transition-all">
+                📦 Ürün Yönetimi
+            </button>
+            <button onclick="loadPage('satis')" id="btn-satis" class="w-full text-left px-4 py-3 rounded-xl text-gray-500 hover:bg-gray-100 font-medium transition-all">
+                🛒 Satış Oluştur
+            </button>
+        </nav>
+    </aside>
+
+    <!-- DİNAMİK İÇERİK ALANI -->
+    <main id="main-content" class="flex-1 h-full overflow-hidden relative">
+        <!-- Sayfalar Node.js ile buraya enjekte edilecek -->
+    </main>
+
+<!-- SAYFA YÖNETİM SCRİPTİ -->
+    <script>
+        async function loadPage(pageName) {
+            const mainContent = document.getElementById('main-content');
+            const htmlContent = window.api && window.api.readView ? window.api.readView(pageName) : '';
+            mainContent.innerHTML = htmlContent;
+
+            // remove previous page script if exists
+            const existing = document.getElementById('page-script');
+            if (existing) existing.remove();
+
+            // load sanitizer first
+            const existingSan = document.getElementById('sanitizer-script');
+            if (existingSan) existingSan.remove();
+            const san = document.createElement('script');
+            san.id = 'sanitizer-script';
+            san.src = `src/frontend/sanitize.js`;
+            document.body.appendChild(san);
+
+            const script = document.createElement('script');
+            script.id = 'page-script';
+            script.src = `src/frontend/${pageName}.js`;
+            script.onload = () => {
+                try {
+                    const module = window.pageModules && window.pageModules[pageName];
+                    if (module && typeof module.init === 'function') {
+                        module.init();
+                    }
+                } catch (e) {
+                    console.error('page init error', e);
+                }
+            };
+            document.body.appendChild(script);
+
+            const activeClass = "w-full text-left px-4 py-3 rounded-xl bg-green-50 text-green-700 font-semibold transition-all";
+            const passiveClass = "w-full text-left px-4 py-3 rounded-xl text-gray-500 hover:bg-gray-100 font-medium transition-all";
+
+            document.getElementById('btn-urunler').className = pageName === 'urunler' ? activeClass : passiveClass;
+            document.getElementById('btn-satis').className = pageName === 'satis' ? activeClass : passiveClass;
+        }
+
+        window.onload = () => {
+            loadPage('urunler');
+        };
+    </script>
+</body>
+</html>
